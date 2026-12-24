@@ -1,0 +1,21 @@
+// Player skins, shown under "Player" in the !skins menu. One per line:
+//
+//   Name | models/path/to/model.mdl | materials/folder/for/it
+//
+// To add a custom skin:
+//   1. Download a CS:S player model, for example from gamebanana.com.
+//   2. Copy its "models" and "materials" folders into the skins/ folder.
+//   3. Add a line here with the path to its .mdl file and its materials folder.
+//      Capital letters must match the file names exactly.
+//   4. Restart the server. Players download the skin when they join.
+//
+// These come with the game, so they need no download:
+
+Phoenix | models/player/t_phoenix.mdl
+Leet Crew | models/player/t_leet.mdl
+Arctic | models/player/t_arctic.mdl
+Guerilla | models/player/t_guerilla.mdl
+Seal Team 6 | models/player/ct_urban.mdl
+GSG-9 | models/player/ct_gsg9.mdl
+SAS | models/player/ct_sas.mdl
+GIGN | models/player/ct_gign.mdl

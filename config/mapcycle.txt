@@ -1,0 +1,1 @@
+// get-maps.sh adds each map here when it installs one.

@@ -1,0 +1,13 @@
+// Messages the server posts in chat, in order, one per line.
+// How often they appear is CHAT_INTERVAL in settings.conf.
+// Lines starting with // are ignored. Restart the server after editing.
+//
+// Colors: {text} {variable} {variable2} {warning} {style}
+// You can also use {map}, {timeleft} and {hostname}.
+
+Remember to join the Discord! {variable}(link coming soon)
+{text}Type {variable}!style{text} to pick a bhop style, and {variable}!r{text} to restart your run.
+{text}Want to strafe better? {variable}!js{text} opens the strafe trainer, sync and speed displays.
+{text}Practicing a hard jump? {variable}!cp{text} opens the checkpoint menu.
+{text}Change your look with {variable}!skins{text} and {variable}!trail{text}.
+{text}Bored of {variable2}{map}{text}? Type {variable}!rtv{text} to vote for a new map.
