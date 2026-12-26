@@ -1,0 +1,12 @@
+tungHop STAFF ROOM
+
+ !admin                 the menu for everything
+ !kick !ban             the loud ones
+ !mute !gag             the slightly less loud ones
+ !bring !send           moving people around
+ !settag NAME pink TAG  hand out a tag
+ !staff                 this screen again
+
+ employee of the month: still nobody
+ days since someone banned the wrong guy: 0
+ the coffee machine is broken. it was Dave.

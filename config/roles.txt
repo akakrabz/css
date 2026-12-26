@@ -1,0 +1,22 @@
+// Admin roles, highest first. Restart the server after editing.
+//
+//   Name | powers | rank | tag color
+//
+// The color is a name from colors.txt or gradients.txt, a web color code such
+// as FF69B4, or a gradient such as gold-orange.
+//
+// The name shows as a tag in chat, such as [Owner]. Give people a role in
+// admins.ini. An admin can't kick, ban or mute someone with a higher rank.
+//
+// Powers are letters:
+//   b  open the admin menu, move players     h  change server settings
+//   c  kick                                  i  run config files
+//   d  ban, teleport to saved spots          j  mute, gag and admin chat
+//   e  unban                                 k  start votes
+//   f  slay, change speed, health, weapons   m  edit zones and records, and
+//   g  change map                               full use of the server console
+//   z  everything
+
+Owner | z         | 99 | gold
+Admin | bcdefgjk  | 50 | FF7A5C
+Mod   | bcjk      | 10 | 7FE0A0

@@ -1,0 +1,17 @@
+// Ready-made gradients for player tags and admin role tags. Restart the server
+// after editing.
+//
+// Each one is a list of colors with a - between them, using names from
+// colors.txt or web color codes. You can use 2 to 8 colors.
+//
+// You don't have to add a gradient here to use it. In tags.txt, roles.txt and
+// !settag, you can also write one directly, such as pink-blue.
+
+rainbow  = red-orange-yellow-green-blue-purple
+sunset   = FF5E62-FFC371
+fire     = FF3B30-FF9500-FFE259
+candy    = pink-lavender-sky
+galaxy   = 7F5BFF-FF69B4
+ocean    = 3FE0D0-4D6BFF
+ice      = white-sky-blue
+toxic    = lime-2ECC71

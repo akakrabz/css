@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Small web server that sends custom skins and sounds to players quickly.
 
-start.sh runs this when FASTDL_URL is set in settings.conf. It listens on this
-computer only, so a Cloudflare tunnel (or similar) has to point at it. Map
-requests are passed on to fastdl.me.
+start.sh runs this next to the game server. It listens on this computer only,
+so a Cloudflare tunnel (or similar) has to point at it. Map requests are passed
+on to fastdl.me. /address.txt is the address to join, for the website.
 """
 import bz2
 import os
+import re
 import sys
 import threading
 import time
@@ -18,7 +19,29 @@ GAME = Path(__file__).resolve().parent / "server" / "cstrike"
 CACHE = Path(__file__).resolve().parent / ".runtime" / "fastdl"
 SKINS = Path(__file__).resolve().parent / "skins"
 MAPS = "http://main.fastdl.me/maps/"
+LOG = GAME / "console.log"
 lock = threading.Lock()
+
+
+def join_address():
+    """The server's current Steam relay address, or None.
+
+    Player chat is in the log too, so only trust the first address after the
+    line the server prints when it asks for one. Chat always has a "name: " in
+    it, so nobody can fake that line.
+    """
+    address = None
+    waiting = False
+    try:
+        with open(LOG, encoding="utf-8", errors="replace") as log:
+            for line in log:
+                if line.rstrip() == "Requesting FakeIP as per -enablefakeip":
+                    address, waiting = None, True
+                elif waiting and (found := re.match(r"FakeIP allocation succeeded: ([\d.]+:\d+)", line)):
+                    address, waiting = found[1], False
+    except OSError:
+        pass
+    return address
 
 
 def shared_files():
@@ -59,6 +82,19 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             return
 
+        if name == "address.txt":
+            address = join_address()
+            body = f"{address}\n".encode() if address else b"off\n"
+            self.send_response(200 if address else 503)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            if send_body:
+                self.wfile.write(body)
+            return
+
         path = self.server.files.get(name)
         if path is None and name.endswith(".bz2") and name[:-4] in self.server.files:
             path = compressed(name[:-4], self.server.files[name[:-4]])
@@ -92,6 +128,10 @@ def stop_with_parent(parent):
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 27080
     threading.Thread(target=stop_with_parent, args=(os.getppid(),), daemon=True).start()
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    try:
+        # In a container, FASTDL_BIND lets the tunnel's container reach this.
+        server = ThreadingHTTPServer((os.environ.get("FASTDL_BIND", "127.0.0.1"), port), Handler)
+    except OSError as error:
+        sys.exit(f"Skins won't download quickly: port {port} can't be used ({error.strerror}). Is another copy of the server running?")
     server.files = shared_files()
     server.serve_forever()

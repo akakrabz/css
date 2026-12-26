@@ -1,0 +1,8 @@
+tungHop SERVER STATUS
+
+ cpu ........ warm
+ ram ........ some
+ fan ........ screaming
+ ping ....... that's your internet
+ lag ........ that's also your internet
+ admin ...... getting a snack

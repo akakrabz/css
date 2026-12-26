@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Rebuilds files/plugins.tar.gz, the plugin bundle that install.sh unpacks.
 # You only need this to move to newer plugin versions or after editing
-# plugins/tunghop_skins.sp. Then run ./install.sh again.
+# something in plugins/. Then run ./install.sh again. The 100-tick plugin is
+# separate: build-tickrate.sh makes it.
 #
 # Every download has a fixed version and checksum. To move to a newer
 # version, change its URL and SHA-256 (both are on its GitHub release page).
@@ -52,6 +53,7 @@ compile() {
   echo "Compiling $3..."
   if ! (cd "$1" && "$stage/addons/sourcemod/scripting/spcomp64" "$2" \
         -i"$stage/addons/sourcemod/scripting/include" -i"$WORK/stage/include" -i"$1/include" \
+        -i"$ROOT/plugins/include" \
         -o"$stage/addons/sourcemod/plugins/$3.smx") > "$WORK/compile.log" 2>&1; then
     cat "$WORK/compile.log" >&2
     die "$3 didn't compile, so the bundle wasn't changed."
@@ -78,9 +80,6 @@ fetch ripext.zip c3afa6173b2d5210110e139b00cfb03f04c5615f44840d83be46aa60fc49762
 # RNGFix: fixes random speed loss on slopes and landings
 fetch rngfix.zip b082b4cf49a35be8ed0b9f386bf94f3be57e42ab3361ca73d4d1b0974eecc578 \
   "$GH/jason-e/rngfix/releases/download/v1.1.4/rngfix_1.1.4.zip"
-# Source Tickrate: allows 100 tick
-fetch tickrate.zip 661145ad08af61ad0327586ed56e820e7f178665c92ffa95b8891cd1a3d38f7e \
-  "$GH/angelfor3v3r/source-tickrate/releases/download/v1.4.5/css-tickrate-release-linux-x86.zip"
 
 # These are built here, so they always match the timer version above.
 # DynamicChannels and JumpStats: strafe trainer, sync, speed and jump stats
@@ -101,6 +100,12 @@ fetch_source mpbhops rtldg/mpbhops_but_working e80a82a58ce9152cf31faf860c071b6ef
 fetch_source weaponmodels Andersso/SM-WeaponModels 96235c0cf21dd7f72bbbcbfc2016ce8bb4169097 \
   b971ed24acb4be8e35a3b6b378d4ba83f01e55497422ed9d9850f3347c7039e5
 
+# ExtraCommands and Teleport: more admin commands
+fetch_source extracommands srcdslab/sm-plugin-ExtraCommands d444347e1021c0f0a1c2346f33d74d5db154a305 \
+  47125bdca7f9148507218d89cc443474700721ba964d126f511e8578ad6d4589
+fetch_source teleport srcdslab/sm-plugin-Teleport 20b7c9ae00214f330493c7ffdb30d424b1181f2f \
+  d1c36e445d27392eb420b9e772659864410d4eed43b92b31fe6594cb8fff4e16
+
 echo "Unpacking..."
 stage="$WORK/stage/game"
 mkdir -p "$stage"
@@ -108,7 +113,6 @@ tar -xzf "$WORK/metamod.tar.gz" -C "$stage"
 tar -xzf "$WORK/sourcemod.tar.gz" -C "$stage"
 unzip_to bhoptimer.zip "$stage"
 unzip_to ripext.zip "$stage"
-unzip_to tickrate.zip "$stage"
 unzip_to rngfix.zip "$WORK/stage/rngfix"
 cp -R "$WORK"/stage/rngfix/rngfix_*/. "$stage/addons/sourcemod/"
 
@@ -123,6 +127,8 @@ sed -i -e '/AddFileToDownloadsTable(TRAILS_BEAM/d' \
   -e 's/"sm_trails_force_admins_only", "1"/"sm_trails_force_admins_only", "0"/' "$trails/scripting/trails-chroma.sp"
 sed -i 's#"materials/trails/beam_01.vmt"#"materials/sprites/laserbeam.vmt"#' "$trails/scripting/include/trails/rendering.inc"
 sed -i 's/"sm_showkeys"/"sm_jskeys"/' "$src/jumpstats/scripting/jumpstat/command.sp"
+sed -i 's/"%s\[JumpStats\]: %s%s"/"%s%s%s"/' "$src/jumpstats/scripting/jumpstat/util.sp"
+sed -i 's/"\[Show Triggers\] /"[SM] /' "$src/showtriggers/addons/sourcemod/scripting/showtriggers.sp"
 cp "$trails/configs/trails-list.cfg" "$stage/addons/sourcemod/configs/"
 
 mkdir -p "$WORK/stage/include"
@@ -174,9 +180,99 @@ cp "$wm/gamedata/plugin.weaponmodels.txt" "$stage/addons/sourcemod/gamedata/"
 cp "$wm/config/"*.cfg "$stage/addons/sourcemod/configs/"
 compile "$wm/scripting" weaponmodels.sp weaponmodels
 compile "$ROOT/plugins" tunghop_skins.sp tunghop_skins
+compile "$ROOT/plugins" tunghop_chat.sp tunghop_chat
+compile "$ROOT/plugins" tunghop_motd.sp tunghop_motd
 
-# Put the server's name on the timer's chat messages.
-sed -i 's/\[Timer\]/[tungHop]/' "$stage/addons/sourcemod/configs/shavit-messages.cfg"
+# Admin commands:
+#   - rename or drop the ones that the timer or JumpStats already use
+#   - limit the ones that change how someone plays to admins with the "f" power
+#   - remove their own color tags, so tunghop_chat styles the messages
+python3 -I - "$src" <<'PYTHON'
+import re
+import sys
+from pathlib import Path
+
+src = Path(sys.argv[1])
+renamed = {"sm_teleport": "sm_tploc", "sm_speed": "sm_setspeed"}
+dropped = ("sm_rr", "sm_goto")
+for_everyone_with_b = ("sm_respawn", "sm_team", "sm_querycvar", "sm_bring", "sm_send", "sm_tpaim")
+
+for name, folder in (("ExtraCommands", "extracommands"), ("Teleport", "teleport")):
+    base = src / folder / "addons/sourcemod"
+    script = base / f"scripting/{name}.sp"
+    phrases = base / f"translations/{name}.phrases.txt"
+    lines = []
+    for line in script.read_text("utf-8").splitlines(keepends=True):
+        command = re.search(r'RegAdminCmd\("(\w+)"', line)
+        if command:
+            if command[1] in dropped:
+                continue
+            if command[1] == "sm_setmodel":  # a wrong model name crashes the server
+                line = line.replace("ADMFLAG_GENERIC", "ADMFLAG_ROOT")
+            elif command[1] not in for_everyone_with_b:
+                line = line.replace("ADMFLAG_GENERIC", "ADMFLAG_SLAY")
+        lines.append(line)
+    text = "".join(lines)
+    if name == "ExtraCommands":
+        # Log god mode with the player's name, like the other commands do.
+        old = 'LogAction(client, -1, "\\"%L\\" %s godmode'
+        if old not in text:
+            sys.exit("ExtraCommands has changed, so this patch needs updating")
+        text = text.replace(old, old.replace("-1", "iTargetCount == 1 ? iTargets[0] : -1"))
+    for path, content in ((script, text), (phrases, phrases.read_text("utf-8"))):
+        content = re.sub(r"\{(default|green|olive|red|blue)\}", "", content)
+        for old, new in renamed.items():
+            content = re.sub(rf"\b{old}\b", new, content)
+        path.write_text(content, "utf-8")
+PYTHON
+cp "$ROOT/plugins/shims/multicolors.inc" "$WORK/stage/include/"
+for name in ExtraCommands Teleport; do
+  folder="$src/${name,,}/addons/sourcemod"
+  compile "$folder/scripting" "$name.sp" "$name"
+  cp "$folder/translations/$name.phrases.txt" "$stage/addons/sourcemod/translations/"
+done
+
+# The timer sends its own chat, so it needs to ask tunghop_chat for players'
+# tags and for the color of the server's name.
+scripting="$stage/addons/sourcemod/scripting"
+python3 -I - "$scripting" <<'PYTHON'
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+
+
+def edit(name, *changes):
+    path = root / name
+    text = path.read_text("utf-8")
+    for old, new, count in changes:
+        if text.count(old) != count:
+            sys.exit(f"{name} has changed, so this patch needs updating")
+        text = text.replace(old, new)
+    path.write_text(text, "utf-8")
+
+
+include = "#pragma newdecls required\n"
+load = "public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)\n{\n"
+layout = "\tReplaceFormats(sTextFormatting, MAXLENGTH_BUFFER, sName, sColon, %s);\n"
+patched = "\tTungHop_MarkTags(sTextFormatting, MAXLENGTH_BUFFER);\n" + layout + \
+    "\tTungHop_AddTags(client, sTextFormatting, MAXLENGTH_BUFFER);\n" + \
+    "\tTungHop_TryColorName(sTextFormatting, TUNGHOP_MAX_CHAT);\n"
+send = '\tHandle hSayText2 = StartMessageOne("SayText2", client, USERMSG_RELIABLE|USERMSG_BLOCKHOOKS);\n'
+
+edit("shavit-chat.sp",
+     (include, "#include <tunghop_chat>\n" + include, 1),
+     (load, load + "\tTungHop_MarkOptional();\n", 1),
+     (layout % "sOriginalText", patched % "sOriginalText", 1),
+     (layout % "sSampleText", patched % "sSampleText", 1))
+edit("shavit-core.sp",
+     (include, "#include <tunghop_chat>\n" + include, 1),
+     (load, load + "\tTungHop_MarkOptional();\n", 1),
+     (send, "\tTungHop_TryColorName(sBuffer, TUNGHOP_MAX_CHAT);\n" + send, 1))
+PYTHON
+cp "$ROOT/plugins/include/tunghop_chat.inc" "$scripting/include/"
+compile "$scripting" shavit-chat.sp shavit-chat
+compile "$scripting" shavit-core.sp shavit-core
 
 # Draw zones with a sprite every player already has.
 mkdir -p "$stage/cfg/sourcemod"

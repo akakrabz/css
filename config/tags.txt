@@ -1,0 +1,23 @@
+// Chat tags for specific players, one per line:
+//
+//   STEAM_ID | color | tag
+//
+// The color is one of these:
+//   - a name from colors.txt, or a web color code such as FF69B4
+//   - a gradient from gradients.txt, such as rainbow
+//   - your own gradient, with a - between the colors, such as pink-blue
+//
+// To color each part of a tag differently, put {color} in front of it.
+// Tags can have up to 24 letters.
+//
+// !settag and !removetag in game change this file too. After editing it by
+// hand, type !reloadtags in game. You don't need to restart the server.
+//
+// Examples (remove the // and put in a real Steam ID):
+//
+// [U:1:12345678] | pink      | Bhop God
+// [U:1:12345678] | FF8800    | Mapper
+// [U:1:12345678] | rainbow   | Speedrunner
+// [U:1:12345678] | pink-blue | Bhop God
+// [U:1:12345678] | white     | {red}Strafe {blue}King
+

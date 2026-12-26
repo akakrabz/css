@@ -1,0 +1,14 @@
+// How the chat looks. Restart the server after editing.
+// Colors are names from colors.txt, or web color codes such as FF69B4.
+
+prefix     = tungHop »  // In front of every message from the server
+tunghop    = FF69B4     // "tungHop", wherever it's written in chat
+text       = F5F5FA     // Normal text
+highlight  = 8FD8FF     // {variable}: commands and player names
+highlight2 = C9A7FF     // {variable2}: maps and other details
+warning    = FF7070     // {warning}
+style      = A8F0C6     // {style}: bhop style names
+muted      = 9A9FB3     // *DEAD*, *SPEC* and (CT)
+
+// Admin tags are in roles.txt, tags for specific players are in tags.txt, and
+// rank titles are in chat-titles.cfg.

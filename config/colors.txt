@@ -1,0 +1,21 @@
+// Color names you can use in tags.txt, roles.txt, chat-style.txt,
+// chat-messages.txt and chat-titles.cfg. Restart the server after editing.
+//
+// To add one, pick a name in small letters and give it a web color code. Search
+// "color picker" to find a code. Type !colors in game to see them all.
+
+pink     = FF69B4
+red      = FF4D4D
+orange   = FF9F43
+gold     = FFD24D
+yellow   = FFF06A
+lime     = B6F04D
+green    = 5BD97A
+mint     = A8F0C6
+teal     = 3FD0C9
+sky      = 8FD8FF
+blue     = 5B9DFF
+purple   = A97BFF
+lavender = C9A7FF
+white    = FFFFFF
+gray     = 9A9FB3

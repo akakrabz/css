@@ -33,7 +33,7 @@ echo "Everything is here."
 
 step "Copying files to $DEST"
 mkdir -p "$DEST/config" "$DEST/skins"
-cp "$HERE"/scripts/* "$DEST/"
+cp "$HERE"/scripts/*.sh "$HERE"/scripts/*.py "$DEST/"
 chmod +x "$DEST"/*.sh "$DEST"/*.py
 
 # Settings: copy new files, and keep any that are already there.
@@ -50,11 +50,17 @@ copy_setting() {
 }
 copy_setting settings.conf
 for file in "$HERE"/config/*; do
+  [[ -f $file ]] || continue
   name="config/${file##*/}"
   # The map rotation belongs to the install, because get-maps.sh fills it in.
   if [[ $name == config/mapcycle.txt && -e $DEST/$name ]]; then continue; fi
   copy_setting "$name"
 done
+# Welcome screens you deleted stay deleted.
+if (( RESET )) || [[ ! -d $DEST/config/motds ]]; then
+  mkdir -p "$DEST/config/motds"
+  cp "$HERE"/config/motds/*.txt "$DEST/config/motds/"
+fi
 chmod 600 "$DEST/settings.conf" "$DEST/config/private.cfg"
 for folder in models materials; do
   if [[ -d $HERE/skins/$folder ]]; then cp -R "$HERE/skins/$folder" "$DEST/skins/"; fi
@@ -73,6 +79,8 @@ while IFS= read -r -d '' file; do
   if [[ -e $game/$file ]]; then rm -f "$stage/$file"; fi
 done < <(cd "$stage" && find cfg addons/sourcemod/configs addons/metamod/metaplugins.ini -type f -print0)
 cp -R "$stage/." "$game/"
+cp "$HERE"/files/tickrate/tickrate_enabler.* "$game/addons/"
+rm -f "$game"/addons/tickrate_x86-32.*   # the older 100-tick plugin, which stopped working
 rm -rf "$stage"
 echo "Plugins installed."
 

@@ -1,0 +1,4 @@
+# Skins that install.sh downloads. They belong to their authors.
+/skins/downloads/*
+!/skins/downloads/README.txt
+__pycache__/

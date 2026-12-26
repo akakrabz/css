@@ -3,11 +3,15 @@
 // Lines starting with // are ignored. Restart the server after editing.
 //
 // Colors: {text} {variable} {variable2} {warning} {style}
+// Change those in chat-style.txt. You can also use any color from colors.txt,
+// such as {pink}, or a web color code, such as {FF69B4}. "tungHop" is colored
+// for you.
 // You can also use {map}, {timeleft} and {hostname}.
 
-Remember to join the Discord! {variable}(link coming soon)
+Remember to join the Discord! {variable}https://discord.gg/P3PEK6a5sy
 {text}Type {variable}!style{text} to pick a bhop style, and {variable}!r{text} to restart your run.
 {text}Want to strafe better? {variable}!js{text} opens the strafe trainer, sync and speed displays.
 {text}Practicing a hard jump? {variable}!cp{text} opens the checkpoint menu.
 {text}Change your look with {variable}!skins{text} and {variable}!trail{text}.
+{text}Need help? {variable}!admins{text} shows who's online.
 {text}Bored of {variable2}{map}{text}? Type {variable}!rtv{text} to vote for a new map.

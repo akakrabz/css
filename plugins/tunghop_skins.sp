@@ -417,7 +417,7 @@ public int MenuHandler_Weapon(Menu menu, MenuAction action, int client, int item
 		int type = GetWeaponType(parts[0]);
 		strcopy(g_WeaponChoice[client][type], sizeof(g_WeaponChoice[][]), parts[1]);
 		g_WeaponCookie[type].Set(client, parts[1]);
-		PrintToChat(client, "%s selected. Switch weapons to see it.", name);
+		PrintToChat(client, "[SM] %s selected. Switch weapons to see it.", name);
 		ShowWeaponSkins(client, type);
 	}
 	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
@@ -457,12 +457,12 @@ public int MenuHandler_Player(Menu menu, MenuAction action, int client, int item
 
 		if (g_PlayerChoice[client][0] == '\0')
 		{
-			PrintToChat(client, "Your normal skin comes back next time you spawn.");
+			PrintToChat(client, "[SM] Your normal skin comes back next time you spawn.");
 		}
 		else
 		{
 			ApplyPlayerSkin(client);
-			PrintToChat(client, "Skin set to %s.", name);
+			PrintToChat(client, "[SM] Skin set to %s.", name);
 		}
 	}
 	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
