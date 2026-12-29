@@ -3,6 +3,8 @@
 #   ./get-maps.sh starter                install the maps in config/starter-maps.txt
 #   ./get-maps.sh search bhop_lego       list maps whose name contains the text
 #   ./get-maps.sh add bhop_badges bhop_exodus    install maps by exact name
+#   ./get-maps.sh random 50              install 50 random bhop maps that have timer zones
+#   ./get-maps.sh random 50 bhop_mario   the same, from maps whose name starts with this
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -14,7 +16,7 @@ BASE="https://main.fastdl.me"
 ZONES="https://srcwr.github.io/zones-cstrike/z"   # ready-made start and end zones
 
 die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
-usage() { sed -n '2,5s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; exit 1; }
+usage() { sed -n '2,7s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; exit 1; }
 
 for tool in curl bzip2 sha1sum; do
   command -v "$tool" >/dev/null || die "$tool isn't installed."
@@ -56,8 +58,13 @@ search() {
     }' "$INDEX"
 }
 
+# Prints 200 if a map has ready-made timer zones, 404 if not, 000 if offline.
+zone_status() {
+  curl -sL -o /dev/null -m 15 -w '%{http_code}' "$ZONES/$(urlencode "$1").json" || true
+}
+
 add_one() {
-  local want="$1" row name sha size _ tmp got zone_status
+  local want="$1" row name sha size _ tmp got
   row="$(WANT="${want,,}" awk -F'\t' '
     $1 == ENVIRON["WANT"] { exact = $0 }
     tolower($1) == ENVIRON["WANT"] && !close_match { close_match = $0 }
@@ -95,8 +102,7 @@ add_one() {
     printf '  %s: installed (%d MB)\n' "$name" "$(( size / 1048576 ))"
   fi
 
-  zone_status="$(curl -sL -o /dev/null -m 15 -w '%{http_code}' "$ZONES/$(urlencode "$name").json" || true)"
-  if [[ $zone_status == 404 ]]; then
+  if [[ $(zone_status "$name") == 404 ]]; then
     echo "  $name: has no ready-made timer zones. An admin can add them in game with !zones"
   fi
 
@@ -115,7 +121,36 @@ install_maps() {
   return "$failed"
 }
 
+random_maps() {
+  local count="$1" prefix="${2:-bhop_}" name status added=0 failed=0
+  [[ $count =~ ^[1-9][0-9]{0,3}$ ]] || usage
+  [[ -d $MAPS_DIR ]] || die "the server isn't installed yet. Run ./update.sh first."
+  load_index
+  echo "Picking random maps that start with $prefix. Press Ctrl-C to stop; the maps you have so far are kept."
+  while IFS= read -r name <&3; do
+    if (( added >= count )); then break; fi
+    if [[ -f $MAPS_DIR/$name.bsp ]]; then continue; fi
+    if (( $(df --output=avail -k "$MAPS_DIR" | tail -n 1) < 5 * 1048576 )); then
+      echo "Stopped, because there's less than 5 GB of disk space left." >&2
+      break
+    fi
+    status="$(zone_status "$name")"
+    if [[ $status == 200 ]] && add_one "$name"; then
+      added=$(( added + 1 )) failed=0
+      echo "  ($added of $count)"
+    elif [[ $status != 404 ]]; then
+      failed=$(( failed + 1 ))
+      if (( failed >= 5 )); then die "five maps in a row didn't work, so this stopped. Check your internet connection and try again."; fi
+    fi
+  # Leave out names the server can't use, and downloads over 100 MB.
+  done 3< <(START="${prefix,,}" awk -F'\t' '
+    index(tolower($1), ENVIRON["START"]) == 1 && $1 !~ /[\/[:space:];"]/ && $4 <= 100 * 1048576 { print $1 }' "$INDEX" | shuf)
+  if (( added < count )); then echo "There were only $added new ones to add."; fi
+  echo "Done. Restart the server to pick up new maps."
+}
+
 case "${1:-}" in
+  random) [[ $# -ge 2 && $# -le 3 ]] || usage; random_maps "$2" "${3:-}" ;;
   starter)
     mapfile -t names < <(grep -vE '^[[:space:]]*(//|$)' "$ROOT/config/starter-maps.txt")
     install_maps "${names[@]}" ;;

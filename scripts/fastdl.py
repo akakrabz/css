@@ -3,14 +3,22 @@
 
 start.sh runs this next to the game server. It listens on this computer only,
 so a Cloudflare tunnel (or similar) has to point at it. Map requests are passed
-on to fastdl.me. /address.txt is the address to join, for the website.
+on to fastdl.me.
+
+It also tells the website which address to join, when the server starts, every
+few minutes after that, and when it stops. That needs the key in
+config/site-key.txt, which only works for changing the address on the site.
 """
 import bz2
+import http.client
 import os
 import re
+import signal
 import sys
 import threading
 import time
+import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
@@ -19,6 +27,8 @@ GAME = Path(__file__).resolve().parent / "server" / "cstrike"
 CACHE = Path(__file__).resolve().parent / ".runtime" / "fastdl"
 SKINS = Path(__file__).resolve().parent / "skins"
 MAPS = "http://main.fastdl.me/maps/"
+SITE = os.environ.get("SITE_URL", "https://tunghop.rizzfox.com")
+SITE_KEY = Path(__file__).resolve().parent / "config" / "site-key.txt"
 LOG = GAME / "console.log"
 lock = threading.Lock()
 
@@ -119,15 +129,46 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-def stop_with_parent(parent):
+def tell_site(address):
+    """Send the join address, or "off", to the website. Returns an error or None."""
+    request = urllib.request.Request(
+        f"{SITE}/address.txt", data=address.encode(), method="PUT",
+        headers={"Authorization": f"Bearer {SITE_KEY.read_text().strip()}", "User-Agent": "tungHop"})
+    try:
+        with urllib.request.urlopen(request, timeout=10):
+            return None
+    except urllib.error.HTTPError as error:
+        return f"the website said {error.code} {error.read(100).decode(errors='replace').strip()}"
+    except (OSError, http.client.HTTPException) as error:
+        return f"couldn't reach the website ({error})"
+
+
+def watch(parent):
+    """Keep the website up to date, and stop when the game server does."""
+    sent = complaint = None
+    next_time = 0
     while os.getppid() == parent:
+        address = join_address() if SITE_KEY.exists() else None
+        if address and (address != sent or time.monotonic() >= next_time):
+            error = tell_site(address)
+            if error and error != complaint:
+                print(f"Website: the address wasn't updated: {error}. Trying again every minute.", flush=True)
+            elif not error and (address != sent or complaint):
+                print(f"Website: now shows {address}", flush=True)
+            sent, complaint = address, error
+            next_time = time.monotonic() + (60 if error else 300)
         time.sleep(2)
+    if sent:
+        tell_site("off")
     os._exit(0)
 
 
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 27080
-    threading.Thread(target=stop_with_parent, args=(os.getppid(),), daemon=True).start()
+    # When everything is told to stop at once, stay long enough to tell the website.
+    for name in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(name, signal.SIG_IGN)
+    threading.Thread(target=watch, args=(os.getppid(),), daemon=True).start()
     try:
         # In a container, FASTDL_BIND lets the tunnel's container reach this.
         server = ThreadingHTTPServer((os.environ.get("FASTDL_BIND", "127.0.0.1"), port), Handler)

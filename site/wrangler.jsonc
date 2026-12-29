@@ -1,0 +1,14 @@
+{
+  // The website at https://tunghop.rizzfox.com. publish.sh puts it online.
+  "name": "tunghop-site",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "tunghop.rizzfox.com", "custom_domain": true }],
+  "assets": { "directory": "public", "binding": "ASSETS" },
+  // Where worker.js keeps the join address.
+  "kv_namespaces": [{ "binding": "DATA", "id": "6185b36134a647fa993a4fc14d15b733" }],
+  // The SHA-256 of the key in ~/css-server/config/site-key.txt. The key itself
+  // can't be worked out from this, so it's fine for this to be public.
+  "vars": { "KEY_HASH": "5117fa586a5c8addd72bca1fd9a139ae1a92e81a486ed273ceb05a6292669efa" }
+}

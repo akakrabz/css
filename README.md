@@ -65,7 +65,7 @@ That's all you need to play. The next two sections are optional, but worth doing
 
 ## Speed up skin downloads
 
-Players get maps from fastdl.me, which is fast. Skins come from your own server, which is slow unless you do this. It also keeps the join address on [the website](#website) up to date.
+Players get maps from fastdl.me, which is fast. Skins come from your own server, which is slow unless you do this.
 
 The Cloudflare side is ready: a tunnel called `tunghop` sends `files.rizzfox.com` to the computer that runs the server. You only need to connect it, on that computer.
 
@@ -101,7 +101,7 @@ The first line of the answer tells you how it went:
 | `404` | That skin isn't installed. Run `./get-skins.py list` to see which ones are |
 | `502` or `530` | The game server or `cloudflared` isn't running |
 
-The tunnel only carries skins, sounds and the current join address. Players still join with the address from step 3 of the setup.
+The tunnel only carries skins and sounds. Players still join with the address from step 3 of the setup.
 
 ## Run it in the background
 
@@ -208,9 +208,13 @@ Run these in `~/css-server`, then restart the server:
 ```bash
 ./get-maps.sh search lego                    # find maps by name
 ./get-maps.sh add bhop_badges bhop_exodus    # install maps by exact name
+./get-maps.sh random 50                      # install 50 random bhop maps
+./get-maps.sh random 20 surf_                # or 20 random surf maps
 ```
 
-Maps come from [fastdl.me](https://fastdl.me/). The timer needs a start and end zone on each map, and downloads ready-made ones for many of them. If a map has none, the script tells you. Join as the Owner, load the map with `!map NAME`, and draw the zones with `!zones`.
+`random` only picks maps that have ready-made timer zones, and skips downloads over 100 MB. You can press Ctrl-C at any time and keep what you have.
+
+Maps come from [fastdl.me](https://fastdl.me/), which has thousands. You can browse them in [its list](https://main.fastdl.me/69.html). Your server needs its own copy of every map it runs, and players then download that map from fastdl.me when they join. The timer needs a start and end zone on each map, and downloads ready-made ones for many of them. If a map has none, the script tells you. Join as the Owner, load the map with `!map NAME`, and draw the zones with `!zones`.
 
 ## Skins
 
@@ -298,8 +302,9 @@ To add someone, put their Steam ID and `@Mod`, `@Admin` or `@Owner` in `config/a
 
 The first time, this opens your browser to sign in to Cloudflare. It needs Node.js.
 
-- **The join address** comes from your server through the [tunnel](#speed-up-skin-downloads). While the tunnel is off, the page shows the address written in the file, so change that one by hand after a restart.
-- **The password** is written in the file too. Anyone who opens the page can see it. If you change it in `config/private.cfg`, change it here as well.
+- **The join address** updates itself. The server sends it to the site when it starts, and the page says the server is off when it stops. This doesn't need the tunnel.
+- **The key** that allows this is in `~/css-server/config/site-key.txt`. It only works for changing that address. Don't share it or put it in this folder. If you lose it, run `./site/new-key.sh`, then `./site/publish.sh`.
+- **The password** is written in the page. Anyone who opens the page can see it. If you change it in `config/private.cfg`, change it here as well.
 
 ## Docker
 
@@ -344,6 +349,7 @@ The backup contains your passwords, so keep it private.
 | There's no `FakeIP allocation succeeded` line | Set `CONNECT_MODE="direct"` in `settings.conf` and forward **UDP** port 27015 on your router. Friends then join with your public IP address and `:27015`. Allow UDP 27015 in your firewall too, if you have one. Never forward TCP 27015, which is for remote admin |
 | `Connection failed after 4 retries` | You used your home IP or an old address. Use the newest `FakeIP allocation succeeded` address, with its port |
 | The server says `setting tickrate to 66.7` | The 100-tick plugin didn't load, usually after a CS:S update. Run `./install.sh` again. If it stays at 66.7, the plugin needs an update: see `build/build-tickrate.sh` |
+| The website shows an old address, or says the server is off when it isn't | Look for a line starting with `Website:` where the server is running. It says what went wrong |
 | Friends suddenly can't join | The address changes when the server restarts, so send them the new one. If CS:S just updated, [update the server](#update-and-back-up) too |
 | `!admin` does nothing | Check your ID in `config/admins.ini`, and that the line doesn't start with `//`. Then restart the server |
 | The timer doesn't start on a map | The map has no zones. As the Owner, add them with `!zones` |
