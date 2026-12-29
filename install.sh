@@ -48,6 +48,15 @@ copy_setting() {
   fi
   cp "$HERE/$1" "$DEST/$1"
 }
+# Older versions of these two mention knives that are gone. Update them if you
+# never changed them.
+for old in "61808ec5b18d6fdf643b8d62ddc895221ccb63a9c5151b1a1fb3c312ea1d7f18  config/chat-messages.txt" \
+           "c546f02c051e8834895de317550f4fc5cfbb63a3f4e94430fb34a74cb0eb89d8  config/motd-bottom.txt"; do
+  if (cd "$DEST" && sha256sum --check --status <<<"$old") 2>/dev/null; then
+    cp "$HERE/${old#*  }" "$DEST/${old#*  }"
+    echo "Updated ${old#*  }"
+  fi
+done
 copy_setting settings.conf
 for file in "$HERE"/config/*; do
   [[ -f $file ]] || continue
@@ -92,13 +101,16 @@ else
   "$DEST/get-maps.sh" starter || problems+=("Some maps didn't download. Try again with: ./get-maps.sh starter")
 fi
 
-step "Installing weapon skins"
-if [[ -s $DEST/config/weapon-skins.txt ]]; then
-  echo "Already installed."
-else
-  SKIN_CACHE="$HERE/skins/downloads" "$DEST/get-skins.py" starter ||
-    problems+=("The knife skins didn't install. Try again with: ./get-skins.py starter")
-fi
+# These knives came with older versions and didn't work properly.
+for skin in butterfly butterfly_blackgold butterfly_redgold butterfly_red butterfly_twotone; do
+  if grep -qsF "| $skin |" "$DEST/config/weapon-skins.txt"; then
+    if "$DEST/get-skins.py" remove "$skin" >/dev/null; then
+      echo "Removed the $skin skin."
+    else
+      problems+=("The $skin skin wasn't removed. Try: ./get-skins.py remove $skin")
+    fi
+  fi
+done
 
 step "Done"
 echo "The server is in $DEST"

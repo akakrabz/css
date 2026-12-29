@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Adds weapon and knife skins from GameBanana to the server.
 
-  ./get-skins.py starter                  add the butterfly knives in STARTER below
   ./get-skins.py add 212871               add a CS:S skin by the number in its GameBanana link
   ./get-skins.py add 212871 "My Karambit" the same, with your own menu name
   ./get-skins.py list                     show the skins you have
@@ -15,7 +14,6 @@ inside the model and its materials so it can.
 """
 import hashlib
 import json
-import os
 import re
 import shutil
 import struct
@@ -30,25 +28,9 @@ ROOT = Path(__file__).resolve().parent
 SKINS = ROOT / "skins"
 LIST = ROOT / "config" / "weapon-skins.txt"
 SERVER = ROOT / "server" / "cstrike"
-CACHE = Path(os.environ.get("SKIN_CACHE") or SKINS / "downloads")
+CACHE = SKINS / "downloads"
 API = "https://gamebanana.com/apiv11/Mod/{}/ProfilePage"
 DOWNLOAD = "https://gamebanana.com/dl/{}"
-
-# Butterfly Knives Pack v1.1 by modderfreak. Its author allows changing and
-# sharing it. Each finish is a small archive inside the main one.
-FINISHES = "materials/models/weapons/v_models/butterfly/"
-STARTER = {
-    "file": 260908,
-    "name": "butterfly_knives_pack_v11_mf.rar",
-    "md5": "018565aedd3c8ffbaf761b7246575f08",
-    "skins": [
-        ("butterfly", "Butterfly", None),
-        ("butterfly_blackgold", "Butterfly Black Gold (Sylon)", FINISHES + "Sylon_BlackGold.rar"),
-        ("butterfly_redgold", "Butterfly Red Gold (Sylon)", FINISHES + "Sylon_RedGold.rar"),
-        ("butterfly_red", "Butterfly Red (Racer445)", FINISHES + "Racer445_Red.rar"),
-        ("butterfly_twotone", "Butterfly Two-Tone", FINISHES + "modderfreak_2tone.rar"),
-    ],
-}
 
 WEAPONS = {
     "knife_t": "knife", "pist_usp": "usp", "pist_glock18": "glock", "pist_deagle": "deagle",
@@ -378,20 +360,6 @@ def delete_files(slug):
 
 # --- Commands ---
 
-def add_starter():
-    print(f"Butterfly knives ({len(STARTER['skins'])} finishes)")
-    archive = get_archive(STARTER["file"], STARTER["name"], STARTER["md5"])
-    with tempfile.TemporaryDirectory() as temporary:
-        base = Path(temporary) / "base"
-        unpack(archive, base)
-        for slug, name, finish in STARTER["skins"]:
-            folder = Path(temporary) / slug
-            shutil.copytree(base, folder)
-            if finish:
-                unpack(folder / finish, (folder / finish).parent)
-            build(folder, slug, name)
-
-
 def add_skin(mod_id, name=None):
     try:
         info = json.loads(fetch(API.format(mod_id)))
@@ -432,9 +400,7 @@ def add_skin(mod_id, name=None):
 def main(args):
     SKINS.mkdir(parents=True, exist_ok=True)
     command = args[0] if args else ""
-    if command == "starter" and len(args) == 1:
-        add_starter()
-    elif command == "add" and len(args) in (2, 3) and re.search(r"\d+/?$", args[1]):
+    if command == "add" and len(args) in (2, 3) and re.search(r"\d+/?$", args[1]):
         add_skin(re.search(r"(\d+)/?$", args[1]).group(1), args[2] if len(args) == 3 else None)
     elif command == "list" and len(args) == 1:
         for weapon, slug, name, *_ in read_list():

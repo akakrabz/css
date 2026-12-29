@@ -105,6 +105,12 @@ ln -sfn "$ROOT/config/tags.txt" "$SM_DIR/configs/tunghop_tags.txt" # !settag sav
 cp "$ROOT/config/skins.txt" "$SM_DIR/configs/tunghop_skins.txt"
 touch "$ROOT/config/weapon-skins.txt"
 cp "$ROOT/config/weapon-skins.txt" "$SM_DIR/configs/tunghop_weapons.txt"
+# The plugin that shows weapon skins stays off until there is one.
+if grep -qE '^[^/|]+\|' "$ROOT/config/weapon-skins.txt"; then
+  if [[ -f $SM_DIR/plugins/disabled/weaponmodels.smx ]]; then mv -f "$SM_DIR/plugins/disabled/weaponmodels.smx" "$SM_DIR/plugins/"; fi
+elif [[ -f $SM_DIR/plugins/weaponmodels.smx ]]; then
+  mv -f "$SM_DIR/plugins/weaponmodels.smx" "$SM_DIR/plugins/disabled/"
+fi
 for folder in models materials; do
   if [[ -d $ROOT/skins/$folder ]]; then cp -Ru "$ROOT/skins/$folder" "$GAME_DIR/"; fi
 done

@@ -182,6 +182,7 @@ compile "$wm/scripting" weaponmodels.sp weaponmodels
 compile "$ROOT/plugins" tunghop_skins.sp tunghop_skins
 compile "$ROOT/plugins" tunghop_chat.sp tunghop_chat
 compile "$ROOT/plugins" tunghop_motd.sp tunghop_motd
+compile "$ROOT/plugins" tunghop_zones.sp tunghop_zones
 
 # Admin commands:
 #   - rename or drop the ones that the timer or JumpStats already use

@@ -1,5 +1,6 @@
-!style   pick a style       !r     restart your run
-!cp      checkpoints        !js    strafe trainer
-!skins   knives and stuff   !rtv   vote for a new map
+!style   pick a style      !r          restart your run
+!cp      checkpoints       !js         strafe trainer
+!skins   player models     !zonelist   bonuses and stages
+!rtv     vote for a new map
 
 Discord: discord.gg/P3PEK6a5sy

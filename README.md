@@ -4,7 +4,8 @@ A Counter-Strike: Source bhop server that installs with one command. It comes wi
 
 - a bhop timer with 11 styles, records, ranks and replays
 - 15 bhop maps, with thousands more a command away
-- checkpoints, a strafe trainer, trails, and butterfly knife skins that everyone can see
+- checkpoints, a strafe trainer, trails, player models, and weapon skins you can add
+- a chat message on each map with its bonuses and stages, and the commands to get to them
 - colored chat, with admin roles, player tags and gradients
 - an admin menu for kicking, banning, muting and moving players
 - a stack of dumb welcome screens, with a separate one for staff
@@ -88,7 +89,7 @@ The Cloudflare side is ready: a tunnel called `tunghop` sends `files.rizzfox.com
 4. Restart the server, then check that it works:
 
    ```bash
-   curl -I http://files.rizzfox.com/models/tunghop/butterfly/v.mdl
+   curl -I http://files.rizzfox.com/sound/shavit/wr_1.mp3
    ```
 
 The first line of the answer tells you how it went:
@@ -98,7 +99,7 @@ The first line of the answer tells you how it went:
 | `200` | It works |
 | `301` or `308` | Cloudflare is forcing HTTPS. Turn off **Always Use HTTPS** under **SSL/TLS > Edge Certificates**. This affects the whole domain |
 | `403` | Cloudflare is blocking the download. In the dashboard, under **Rules**, add a Configuration Rule for `files.rizzfox.com` that turns off **Browser Integrity Check** |
-| `404` | That skin isn't installed. Run `./get-skins.py list` to see which ones are |
+| `404` | The timer's sounds are missing. Run `./install.sh` again |
 | `502` or `530` | The game server or `cloudflared` isn't running |
 
 The tunnel only carries skins and sounds. Players still join with the address from step 3 of the setup.
@@ -218,7 +219,7 @@ Maps come from [fastdl.me](https://fastdl.me/), which has thousands. You can bro
 
 ## Skins
 
-**Weapons and knives** come from [GameBanana](https://gamebanana.com/games/2). Use the number at the end of the skin's page address, then restart the server:
+**Weapons and knives:** none are installed to start with. You can add them from [GameBanana](https://gamebanana.com/games/2). Use the number at the end of the skin's page address, then restart the server:
 
 ```bash
 ./get-skins.py add 212871                    # add a skin
@@ -241,7 +242,9 @@ Type these in chat. Use `/` in place of `!` to hide the command from other playe
 | --- | --- |
 | `!r` | Restart your run |
 | `!style` | Choose a style: Normal, Sideways, W-Only, Scroll, 400 Velocity, Half-Sideways, A/D-Only, Segmented, Low Gravity, Slow Motion or TAS |
-| `!b` | Go to the bonus, on maps that have one |
+| `!zonelist` | Show the map's start, end, bonuses and stages, with the command for each. You also see this when you join and on each new map |
+| `!b 1`, `!m` | Go to a bonus, or back to the main map |
+| `!s 1`, `!end` | Go to a stage, or to the end. This stops your run |
 | `!cp` | Checkpoints. Loading one puts your run in practice mode, except in the Segmented style |
 | `!js` | Strafe trainer, sync, speed and jump stats |
 | `!hud` | Choose what shows on your screen |
@@ -356,13 +359,7 @@ The backup contains your passwords, so keep it private.
 | Skins download slowly, or show up as errors | Go through the check in [Speed up skin downloads](#speed-up-skin-downloads) |
 | Players can't download maps | Set `FASTDL_URL=""` in `settings.conf` and restart. If maps work after that, the tunnel is the problem |
 | A welcome screen never shows up | Its file is too long. `start.sh` prints a warning when it is |
-| The server crashes when someone switches weapons | A CS:S update can break weapon skins. Turn them off with the command below until there's a fix |
-
-```bash
-cd ~/css-server/server/cstrike/addons/sourcemod/plugins && mv weaponmodels.smx disabled/
-```
-
-Running `./install.sh` turns them back on.
+| The server crashes when someone switches weapons | A CS:S update can break weapon skins. Remove yours with `./get-skins.py remove SKIN_ID` and restart. Once there are none, the plugin behind them turns itself off |
 
 ## What's in this folder
 
@@ -372,7 +369,7 @@ Running `./install.sh` turns them back on.
 | `settings.conf`, `config/` | Starting settings for a new install |
 | `scripts/` | The scripts that go in `~/css-server` |
 | `files/` | The ready-built plugins |
-| `skins/` | Player models to install, and downloaded skins |
+| `skins/` | Player models to install |
 | `plugins/`, `build/` | Source code of the tungHop plugins, and the scripts that rebuild everything in `files/` |
 | `site/` | The website, and the script that publishes it |
 
@@ -390,5 +387,4 @@ tungHop is built on other people's work:
 - [SM-WeaponModels](https://github.com/Andersso/SM-WeaponModels), weapon skins
 - [ExtraCommands](https://github.com/srcdslab/sm-plugin-ExtraCommands) and [Teleport](https://github.com/srcdslab/sm-plugin-Teleport), extra admin commands
 - [REST in Pawn](https://github.com/ErikMinekus/sm-ripext), which downloads the ready-made zones
-- [Butterfly Knives Pack](https://gamebanana.com/mods/212895) by modderfreak and others
 - Maps from [fastdl.me](https://fastdl.me/)
