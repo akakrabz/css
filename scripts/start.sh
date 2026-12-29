@@ -12,6 +12,12 @@ die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 [[ -f $SERVER_DIR/srcds_run ]] || die "the server isn't installed yet. Run ./update.sh first."
 [[ -d $GAME_DIR/addons/sourcemod ]] || die "the bhop plugins are missing. Run the installer again."
 
+# Only one server can use this folder at a time, here or in Docker. The lock is
+# released when the server stops.
+mkdir -p "$ROOT/.runtime"
+exec 9>"$ROOT/.runtime/lock"
+flock -n 9 || die "this server is already running, or updating, on this computer or in Docker."
+
 # shellcheck source=settings.conf
 . "$ROOT/settings.conf"
 
@@ -115,7 +121,7 @@ printf 'sv_downloadurl "%s"\n' "$download_url" > "$GAME_DIR/cfg/fastdl.cfg"
 # Sends out skins, and tells the website which address to join. It finds the
 # address in console.log, which starts empty each time.
 : > "$GAME_DIR/console.log"
-python3 "$ROOT/fastdl.py" "${FASTDL_PORT:-27080}" &
+python3 "$ROOT/fastdl.py" "${FASTDL_PORT:-27080}" 9>&- &
 
 # Admin roles. Each line of roles.txt becomes a SourceMod admin group.
 roles=""

@@ -308,7 +308,7 @@ The first time, this opens your browser to sign in to Cloudflare. It needs Node.
 
 ## Docker
 
-There's a ready-made stack for this server in [server-files](https://github.com/akakrabz/server-files), under `stacks/tunghop`. It builds from the `master` branch of this repo, so push your changes here first. Its guide is `docs/tunghop.md`.
+There's a ready-made stack for this server in [server-files](https://github.com/akakrabz/server-files), under `stacks/tunghop`. It runs from `/srv/css-server` on the Docker host, which is a normal install like the one in `~/css-server`: edit the files there and restart the stack in Dockhand. It builds from the `master` branch of this repo, so push your changes here first. Its guide is `docs/tunghop.md`.
 
 ## Update and back up
 

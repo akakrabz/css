@@ -68,6 +68,10 @@ if [[ ${1:-} == --check ]]; then exit 0; fi
 
 mkdir -p "$STEAMCMD_DIR" "$SERVER_DIR" "$RUNTIME_HOME"
 
+# start.sh holds this lock while the server runs, also when that's in Docker.
+exec 9>"$RUNTIME_HOME/lock"
+flock -n 9 || die "stop the server first. It's running on this computer or in Docker."
+
 # --- 2. SteamCMD, Valve's download tool ---
 if [[ ! -x $STEAMCMD_DIR/steamcmd.sh ]]; then
   echo "Downloading SteamCMD..."
